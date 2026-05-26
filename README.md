@@ -6,7 +6,7 @@ The Action calls a single DAST GraphQL mutation, [`report_found_api`](https://po
 
 ## How it works
 
-1. **Discover.** The Action walks `$GITHUB_WORKSPACE` looking for files whose names suggest an API spec — `openapi.{json,yaml,yml}`, `swagger.{json,yaml,yml}`, `*.openapi.*`, `*.swagger.*`, `*.wsdl`, `*postman_collection.json`. `node_modules`, `vendor`, `dist`, `build`, etc. are excluded by default.
+1. **Discover.** The Action walks `$GITHUB_WORKSPACE` and considers every `.json`, `.yaml`, `.yml` and `.wsdl` file. Filename heuristics catch the conventional names (`openapi.json`, `swagger.yaml`, `*.openapi.*`, `*.swagger.*`, `*postman_collection.json`, `*.wsdl`) and looser variants with `-`/`_` separators (`swagger-petstore.json`, `api_v2_swagger.json`). For JSON/YAML files whose names give nothing away (e.g. `enterprise-FraudAccountRef-v1.yaml`), a cheap 2KB content sniff looks for a top-level `openapi`/`swagger` version key. `node_modules`, `vendor`, `dist`, `build`, etc. are excluded by default.
 2. **Classify.** Each candidate is parsed enough to confirm the format and extract a title — top-level `openapi`/`swagger` version field for OpenAPI, `info.schema` URL for Postman, WSDL namespace + root element for SOAP. Files that fail the content check are reported as skipped, not errors.
 3. **Report.** Each confirmed spec is sent verbatim to DAST via `report_found_api`, with:
    - `unique_api_id` = `github:{owner}/{repo}:{path}` (or a sha256 prefix if it would exceed the 128-char limit).

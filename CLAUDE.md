@@ -37,8 +37,8 @@ loadConfig → discoverCandidates → classify → buildUniqueApiId / buildTitle
 
 Each stage lives in its own module and is independently unit-tested:
 
-- **`config.ts`** — reads Action inputs via `@actions/core`, parses `GITHUB_REPOSITORY`, applies `DEFAULT_EXCLUDES` (node_modules, vendor, build dirs, …) on top of user `exclude`. `FILENAME_INCLUDES` is the default heuristic glob list; users can override with `paths` input.
-- **`discover.ts`** — uses `@actions/glob` with `!`-prefixed exclude lines. Returns `DiscoveredCandidate`s with a `hintedFormat` derived from filename only — content is not read here. Results are sorted for reproducible logs.
+- **`config.ts`** — reads Action inputs via `@actions/core`, parses `GITHUB_REPOSITORY`, applies `DEFAULT_EXCLUDES` (node_modules, vendor, build dirs, …) on top of user `exclude`. `FILENAME_INCLUDES` is intentionally broad (`**/*.json`, `**/*.yaml`, `**/*.yml`, `**/*.wsdl`) — every JSON/YAML in the workspace becomes a *candidate*; per-file narrowing happens in `discover.ts`. Users can replace this entirely via the `paths` input.
+- **`discover.ts`** — uses `@actions/glob` with `!`-prefixed exclude lines, then narrows per file in two steps: `hintFromFilename` (pure string match) and, only when that returns null, `sniffFile` which reads the first 2KB and runs `hintFromContent`. The sniff catches specs whose filenames give nothing away (e.g. `enterprise-FraudAccountRef-v1.yaml`). Both `hintFromFilename` and `hintFromContent` are pure functions and unit-tested directly. Results are sorted for reproducible logs.
 - **`classify.ts`** — confirms or rejects each candidate by parsing contents. `classifyContents()` is split out as a pure function specifically so tests don't need disk I/O. On success returns `{ format, title, version }`; on rejection returns `{ rejected: reason }`. Rejections are surfaced in the summary, not thrown.
 - **`ids.ts`** — builds `unique_api_id` and `title`. Server-side limits are **128 chars** for `unique_api_id` and **255 chars** for `title` (enforced by `@Size` on `ReportFoundApiInput.java` in the DAST web-server repo). When the naive `${idPrefix}${repoRelativePath}` overflows 128 chars, the path is replaced with a 32-char sha256 hex prefix — deterministic across runs, so dedup still works.
 - **`dast-client.ts`** — minimal `fetch`-based GraphQL client. **Intentionally avoids** graphql-request / Apollo / Octokit because every dep gets bundled into the committed `dist/index.js` and adds cold-start latency. Auth is the raw API key in the `Authorization` header (no `Bearer` prefix — this is DAST's convention).
@@ -56,7 +56,7 @@ Each stage lives in its own module and is independently unit-tested:
 
 ## When extending
 
-- **Adding a format**: extend `SpecFormat` in `types.ts`, add filename patterns to `FILENAME_INCLUDES` in `config.ts`, add a hint branch in `hintFromFilename` (`discover.ts`), and a classifier function in `classify.ts`. Mirror the existing classifier shape (cheap sniff first, then full parse, return `{ rejected }` on failure).
+- **Adding a format**: extend `SpecFormat` in `types.ts`, ensure the file extension is reachable via `FILENAME_INCLUDES` in `config.ts` (the defaults already cover `.json`/`.yaml`/`.yml`), add a hint branch in `hintFromFilename` and — if the filename alone is ambiguous — extend `hintFromContent` in `discover.ts`, and add a classifier function in `classify.ts`. Mirror the existing classifier shape (cheap sniff first, then full parse, return `{ rejected }` on failure).
 - **Adding an Action input**: add to `action.yml` (with description and default), read it in `loadConfig`, surface it on `ActionConfig`. Document in `README.md` under Inputs.
 - **Adding an output**: add to `action.yml` and set it via `core.setOutput` in `summary.ts`.
 

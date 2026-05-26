@@ -22,26 +22,17 @@ export const DEFAULT_EXCLUDES = [
 ];
 
 /**
- * Filename patterns that suggest an API spec. Validated against contents in classify.ts.
- * Patterns are matched against the repo-relative path with forward slashes.
+ * Filename patterns the glob walks for. The set is intentionally broad — every
+ * JSON / YAML file in the workspace becomes a *candidate*. discover.ts then
+ * narrows down per file: filename heuristics first, content sniff as fallback
+ * for files whose names don't reveal the format (e.g. `enterprise-X-v1.yaml`).
+ * The cheap-then-expensive ordering keeps the cost proportional to spec count,
+ * not total file count.
  */
 export const FILENAME_INCLUDES = [
-  // OpenAPI / Swagger
-  '**/openapi.json',
-  '**/openapi.yaml',
-  '**/openapi.yml',
-  '**/swagger.json',
-  '**/swagger.yaml',
-  '**/swagger.yml',
-  '**/*.openapi.json',
-  '**/*.openapi.yaml',
-  '**/*.openapi.yml',
-  '**/*.swagger.json',
-  '**/*.swagger.yaml',
-  '**/*.swagger.yml',
-  // Postman
-  '**/*postman_collection.json',
-  // SOAP
+  '**/*.json',
+  '**/*.yaml',
+  '**/*.yml',
   '**/*.wsdl',
 ];
 
