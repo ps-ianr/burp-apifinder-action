@@ -1,0 +1,44 @@
+name: 'Burp Suite DAST API Finder'
+description: >
+  Discovers API specifications (OpenAPI, Postman Collection, SOAP WSDL) in your repository
+  and reports them to Burp Suite DAST's API finder for triage and scanning.
+author: 'PortSwigger'
+branding:
+  icon: 'shield'
+  color: 'orange'
+
+inputs:
+  dast-api-url:
+    description: 'Base URL of your Burp Suite DAST web server (e.g. https://dast.example.com). The Action appends /graphql/v1.'
+    required: true
+  dast-api-key:
+    description: 'API key for a DAST API user with the UPLOAD_FOUND_APIS permission. Store in a repo or org secret.'
+    required: true
+  paths:
+    description: 'Optional comma-separated globs of paths to include. If omitted, the entire repository is scanned.'
+    required: false
+    default: ''
+  exclude:
+    description: 'Optional comma-separated globs of paths to exclude (in addition to the built-in vendor/build defaults).'
+    required: false
+    default: ''
+  id-prefix:
+    description: 'Override the unique_api_id prefix. Defaults to "github:{owner}/{repo}:".'
+    required: false
+    default: ''
+  dry-run:
+    description: 'If true, discover and parse files but do not POST to DAST. Useful for verifying detection on a new repo.'
+    required: false
+    default: 'false'
+
+outputs:
+  reported:
+    description: 'Number of specs successfully reported to DAST.'
+  parse-errors:
+    description: 'Number of specs the server could not parse.'
+  skipped:
+    description: 'Number of files matched by filename heuristics but rejected by content classification.'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
