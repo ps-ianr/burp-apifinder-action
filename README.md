@@ -98,7 +98,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: PortSwigger/burp-apifinder-action@v1
+      - uses: ps-ianr/burp-apifinder-action@v1
         with:
           dast-api-url: ${{ secrets.DAST_API_URL }}
           dast-api-key: ${{ secrets.DAST_API_KEY }}
